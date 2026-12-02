@@ -1,0 +1,11 @@
+__pycache__/
+*.egg-info/
+.pytest_cache/
+omnilgce_out/
+examples/vendor_share/out/
+examples/vendor_share/customers.csv
+paper/scripts/data/
+paper/scripts/results/
+paper/scripts/exp1_seed_*/
+paper/scripts/log_*.txt
+.env

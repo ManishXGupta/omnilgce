@@ -1,0 +1,21 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix: {python: ["3.10", "3.12"]}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "${{ matrix.python }}"}
+      - run: pip install -e ".[dev]"
+      - run: pytest -q
+      - name: Case study as a privacy gate
+        working-directory: examples/vendor_share
+        run: |
+          python make_data.py 5000
+          omnilgce lint policy.yaml
+          omnilgce assess policy.yaml --out out
+      - uses: actions/upload-artifact@v4
+        with: {name: evidence-${{ matrix.python }}, path: examples/vendor_share/out/evidence.*}

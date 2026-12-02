@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the paper."
+title: "OmniLGCE: recipient-aware pseudonymisation and anonymisation assessment"
+authors:
+  - family-names: Gupta
+    given-names: Manish
+    orcid: "https://orcid.org/0009-0001-0847-7087"
+license: MIT
+version: 0.1.0
+preferred-citation:
+  type: conference-paper
+  title: "OmniLGCE: Engineering Recipient-Aware Pseudonymization and Anonymization in AI Pipelines, with a Literature Review and Experiments"
+  authors:
+    - family-names: Gupta
+      given-names: Manish
+  conference:
+    name: "IEEE International Conference on Consumer Electronics (ICCE)"
+  year: 2027

@@ -1,0 +1,55 @@
+# OmniLGCE policy: ShopCo shares customer data with four recipients.
+# Run:  omnilgce assess policy.yaml --out out
+purpose: "Churn model training and analytics on customer data"
+owner: "data-platform@shopco.example"
+data: customers.csv
+target: churned            # used to measure utility (AUC) and membership inference
+seed: 42
+model: {trees: 60, min_samples_leaf: 20}   # test with the model you will really train
+
+# Every column needs a role:
+#   direct = identifies a person on its own (ladder must start at hmac or suppress)
+#   quasi  = identifies in combination (age, ZIP, sex ...)
+#   other  = useful for the model, not identifying
+# The ladder lists encodings from weakest to strongest. The tool climbs only as
+# far as the measured risk for each recipient requires.
+fields:
+  customer_id: {role: direct, ladder: [hmac, suppress]}
+  email:       {role: direct, ladder: [hmac, suppress]}
+  phone:       {role: direct, ladder: [hmac, suppress]}
+  age:         {role: quasi,  ladder: [raw, "bin:5", "bin:10", "bin:20", suppress]}
+  zip:         {role: quasi,  ladder: [raw, "prefix:3", "prefix:2", suppress]}
+  sex:         {role: quasi,  ladder: [raw, suppress]}
+  plan:        {role: quasi,  ladder: [raw, suppress]}
+  tenure_months: {role: other}
+  monthly_spend: {role: other}
+
+# Who receives the data, what they hold, what they may already know, and the budget.
+# Budgets: avg_risk = mean chance an attacker picks the right record;
+#          max_risk = no record above this (0.33 non-public, 0.09 public, IPC Ontario / EMA);
+#          max_suppression = share of records you accept dropping; mia_auc = membership-inference limit.
+recipients:
+  internal_analytics:
+    description: "In-house analytics team under employment contract; can reach the key vault."
+    has_key: true
+    key_env: OMNILGCE_KEY_INTERNAL
+    knows: all
+    budget: {avg_risk: 0.10, max_risk: 0.33, max_suppression: 0.10, mia_auc: 0.62}
+  cloud_ai_vendor:
+    description: "Processor training a churn model; no key; may hold contact data (email, phone) and demographics."
+    has_key: false
+    key_env: OMNILGCE_KEY_VENDOR
+    knows: [customer_id, email, phone, age, sex, zip]
+    budget: {avg_risk: 0.05, max_risk: 0.33, max_suppression: 0.05, mia_auc: 0.60}
+  marketing_partner:
+    description: "Independent controller receiving segments; no key; knows demographics."
+    has_key: false
+    key_env: OMNILGCE_KEY_PARTNER
+    knows: [age, sex, zip]
+    budget: {avg_risk: 0.02, max_risk: 0.33, max_suppression: 0.05, mia_auc: 0.58}
+  public_release:
+    description: "Open research release; assume the key may leak and the attacker knows everything."
+    has_key: true
+    key_env: OMNILGCE_KEY_PUBLIC
+    knows: all
+    budget: {avg_risk: 0.01, max_risk: 0.09, max_suppression: 0.05, mia_auc: 0.56}
